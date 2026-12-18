@@ -67,6 +67,10 @@ Through this project, I gained practical experience in:
 - Automating problem-analysis workflows.
 - Using AI to generate maintenance recommendations.
 
+  ## 📸 Workflow Screenshot
+
+![Smart Factory Maintenance Agent Workflow](smart-factory-maintenance-workflow.png)
+
 ## 👨‍💻 Final Thoughts
 
 Working on this project helped me explore how AI can be applied in real-world industrial environments.
