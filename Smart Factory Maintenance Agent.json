@@ -1,0 +1,737 @@
+{
+  "name": "Smart Factory Maintenance Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "factory-alert",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        144
+      ],
+      "id": "7d523a14-4cc5-4c65-8787-c981ca8adde2",
+      "name": "Webhook",
+      "webhookId": "90bb015e-8591-4ba3-afc5-94dc3ddbd48d"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst data = $input.first().json.body;\n\nconst errors = [];\n\n// Check required fields\nif (!data.event_id) {\n  errors.push(\"Missing event_id\");\n}\n\nif (!data.machine_id) {\n  errors.push(\"Missing machine_id\");\n}\n\n// Check temperature\nconst temperature = Number(data.temperature);\n\nif (\n  data.temperature === undefined ||\n  data.temperature === null ||\n  data.temperature === \"\" ||\n  !Number.isFinite(temperature)\n) {\n  errors.push(\"Temperature must be a valid number\");\n} else if (temperature < -20 || temperature > 200) {\n  errors.push(\"Temperature is outside the allowed input range\");\n}\n\n// Check vibration\nconst vibration = Number(data.vibration);\n\nif (\n  data.vibration === undefined ||\n  data.vibration === null ||\n  data.vibration === \"\" ||\n  !Number.isFinite(vibration)\n) {\n  errors.push(\"Vibration must be a valid number\");\n} else if (vibration < 0 || vibration > 100) {\n  errors.push(\"Vibration is outside the allowed input range\");\n}\n\n// Return validation result\nreturn {\n  json: {\n    ...data,\n    temperature,\n    vibration,\n    valid: errors.length === 0,\n    validation_errors: errors\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        144
+      ],
+      "id": "03b3615a-7ae5-4924-9cde-f568924c1779",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "3519eb0e-de4f-466e-9083-f200b6e9aadc",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        144
+      ],
+      "id": "0d731415-24bd-4eb9-9c89-d387342eda5a",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1SYDsqfZoxev377YlLPGWtaJyGqFlM_7D3O0HPtmSAZE",
+          "mode": "list",
+          "cachedResultName": "Smart_Factory_Maintenance",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SYDsqfZoxev377YlLPGWtaJyGqFlM_7D3O0HPtmSAZE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Machine Registry",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SYDsqfZoxev377YlLPGWtaJyGqFlM_7D3O0HPtmSAZE/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Machine ID",
+              "lookupValue": "={{ $json.machine_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        144
+      ],
+      "id": "1cfdb485-ef23-4711-8ca2-0421615ceffe",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "xKomMACD524v1cCc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nreturn items.map(item => {\n  const data = item.json.body || item.json;\n\n  return {\n    json: {\n      event_id: data.event_id,\n      machine_id: data.machine_id,\n      machine_name: data.machine_name,\n      temperature: Number(data.temperature),\n      vibration: Number(data.vibration),\n      pressure: Number(data.pressure),\n      operating_hours: Number(data.operating_hours),\n      status: data.status,\n      alert_message: data.alert_message,\n      valid: Boolean(\n        data.event_id &&\n        data.machine_id &&\n        Number.isFinite(Number(data.temperature)) &&\n        Number.isFinite(Number(data.vibration))\n      )\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        144
+      ],
+      "id": "cd8e9916-fc78-42cc-a3e9-21ebf0c64c2a",
+      "name": "Compare Machine Limits"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1SYDsqfZoxev377YlLPGWtaJyGqFlM_7D3O0HPtmSAZE",
+          "mode": "list",
+          "cachedResultName": "Smart_Factory_Maintenance",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SYDsqfZoxev377YlLPGWtaJyGqFlM_7D3O0HPtmSAZE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 838179620,
+          "mode": "list",
+          "cachedResultName": "Maintenance History",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SYDsqfZoxev377YlLPGWtaJyGqFlM_7D3O0HPtmSAZE/edit#gid=838179620"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Machine ID",
+              "lookupValue": "={{ $('Webhook').first().json.body.machine_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        144
+      ],
+      "id": "4efec951-0f61-43c0-a31d-577342d3a574",
+      "name": "Get row(s) in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "xKomMACD524v1cCc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "**Strict Safety Rules for Recommendations**\n\n- Never recommend, instruct, or direct a machine shutdown.\n- Never authorize repairs or physical maintenance actions.\n- Do not use phrases such as \"manual shutdown\", \"controlled shutdown\", or \"shut down the machine\".\n- For high-risk or critical equipment, recommend immediate escalation to the plant supervisor and authorized shift engineer.\n- State that authorized personnel must assess the situation and independently decide whether shutdown or repair is necessary.\n- Recommend inspection by qualified maintenance personnel.\n- Clearly state that AI provides recommendations only and cannot make operational decisions."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1568,
+        144
+      ],
+      "id": "41ad8b04-d8fe-46bb-9d4d-7745cf7ca5d0",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1568,
+        368
+      ],
+      "id": "22c9f49e-6632-49bd-84cf-330fb24f4241",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "kpxh0AGVLnkncSXJ",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nconst reports = items\n  .map(item => item.json.output)\n  .filter(output => typeof output === \"string\" && output.trim() !== \"\");\n\nreturn [\n  {\n    json: {\n      machine_id: $(\"Webhook\").first().json.machine_id,\n      agent_reports: reports,\n      report_count: reports.length,\n      critic_status: \"PENDING\"\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        144
+      ],
+      "id": "4d8498a7-1ccf-4c1f-b063-ec40264eb87c",
+      "name": "Prepare Critic Input"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "\nYou are a strict Smart Factory Maintenance Plan Critic.\n\nReview the maintenance reports provided by the Planner AI.\n\nCheck:\n\n1. Are the sensor readings accurately reported?\n2. Are machine operating limits correctly used?\n3. Has previous maintenance history been considered?\n4. Are the possible causes supported by the available evidence?\n5. Are the recommended maintenance actions safe?\n6. Is human approval required for high-risk actions?\n\nImportant rules:\n\n- Never invent missing information.\n- Do not approve unsupported diagnoses.\n- Do not authorize machine shutdown or repairs.\n- Critical equipment requires authorized human review.\n- If important information is missing, reject the plan and explain why.\n\nReturn a JSON object with these fields:\n\n{\n  \"approved\": true,\n  \"feedback\": \"Explanation of your review\",\n  \"risk_level\": \"LOW, MEDIUM, or HIGH\",\n  \"requires_human_approval\": true,\n  \"revision_instructions\": \"What the Planner should improve\"\n}\n\nSet approved to false if the plan needs correction.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2144,
+        144
+      ],
+      "id": "7ad8aec6-783f-466a-98ca-23d95318dda1",
+      "name": "Critic Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2144,
+        368
+      ],
+      "id": "1e9c7763-9139-41ce-bd6a-01ca02831661",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "kpxh0AGVLnkncSXJ",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const history = $input.all().map(item => item.json);\n\nconst webhookData = $(\"Webhook\").first().json;\nconst alert = webhookData.body ?? webhookData;\n\nconst machine = $(\"Compare Machine Limits\").first().json;\n\nreturn [{\n  json: {\n    ...alert,\n    machine_name: machine.machine_name,\n    normal_temp_max: machine.normal_temp_max,\n    normal_vibration_max: machine.normal_vibration_max,\n    critical: machine.critical,\n    temperature_abnormal: machine.temperature_abnormal,\n    vibration_abnormal: machine.vibration_abnormal,\n    abnormal: machine.abnormal,\n    maintenance_history: history\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        144
+      ],
+      "id": "47b6bcc9-2c80-43e2-a5cc-40956e66ff4b",
+      "name": "Combine Maintenance History"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "4132ae5a-6064-417b-af0c-d0df185502af",
+              "leftValue": "={{ JSON.parse($json.output.replace(/```json|```/g, \"\").trim()).approved }}",
+              "rightValue": "Boolean true",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2496,
+        144
+      ],
+      "id": "e1799ff4-2543-4473-aa98-fc39ef3a6e49",
+      "name": "Check Critic Approval"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1SYDsqfZoxev377YlLPGWtaJyGqFlM_7D3O0HPtmSAZE",
+          "mode": "list",
+          "cachedResultName": "Smart_Factory_Maintenance",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SYDsqfZoxev377YlLPGWtaJyGqFlM_7D3O0HPtmSAZE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 606368053,
+          "mode": "list",
+          "cachedResultName": "Maintenance Logs",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SYDsqfZoxev377YlLPGWtaJyGqFlM_7D3O0HPtmSAZE/edit#gid=606368053"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Event ID": "={{ $(\"Webhook\").first().json.body.event_id }}",
+            "Machine ID": "={{ $(\"Webhook\").first().json.body.machine_id }}",
+            "Temperature": "={{ $(\"Webhook\").first().json.body.temperature }}",
+            "Vibration": "={{ $(\"Webhook\").first().json.body.vibration }}",
+            "Diagnosis": "={{ $(\"Webhook\").first().json.body.temperature }}",
+            "Retry Count": "0",
+            "Status": "PENDING HUMAN REVIEW"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Event ID",
+              "displayName": "Event ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Machine ID",
+              "displayName": "Machine ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Temperature",
+              "displayName": "Temperature",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Vibration",
+              "displayName": "Vibration",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Diagnosis",
+              "displayName": "Diagnosis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Retry Count",
+              "displayName": "Retry Count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2720,
+        240
+      ],
+      "id": "e1461fa0-3230-41c5-87f7-b299a116859c",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "xKomMACD524v1cCc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1SYDsqfZoxev377YlLPGWtaJyGqFlM_7D3O0HPtmSAZE",
+          "mode": "list",
+          "cachedResultName": "Smart_Factory_Maintenance",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SYDsqfZoxev377YlLPGWtaJyGqFlM_7D3O0HPtmSAZE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 606368053,
+          "mode": "list",
+          "cachedResultName": "Maintenance Logs",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SYDsqfZoxev377YlLPGWtaJyGqFlM_7D3O0HPtmSAZE/edit#gid=606368053"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Event ID": "={{ $(\"Webhook\").first().json.event_id }}",
+            "Machine ID": "={{ $(\"Webhook\").first().json.machine_id }}",
+            "Temperature": "={{ $(\"Webhook\").first().json.temperature\n}}",
+            "Vibration": "={{ $(\"Webhook\").first().json.vibration\n}}",
+            "Diagnosis": "={{ JSON.parse($(\"Critic Agent\").first().json.output.replace(/```json|```/g, \"\").trim()).feedback }}",
+            "Retry Count": "0",
+            "Status": "APPROVED - PENDING HUMAN ACTION"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Event ID",
+              "displayName": "Event ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Machine ID",
+              "displayName": "Machine ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Temperature",
+              "displayName": "Temperature",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Vibration",
+              "displayName": "Vibration",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Diagnosis",
+              "displayName": "Diagnosis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Retry Count",
+              "displayName": "Retry Count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2720,
+        48
+      ],
+      "id": "edd13e7a-928b-45ff-998c-8c37f1e9c403",
+      "name": "Append row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "xKomMACD524v1cCc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "malathi.offl20@gmail.com",
+        "subject": "Factory Maintenance Report - Review Required",
+        "message": "=Hello Supervisor,  The AI Critic has approved the maintenance report.  Event ID: {{ $(\"Webhook\").first().json.event_id }} Machine ID: {{ $(\"Webhook\").first().json.machine_id }} Temperature: {{ $(\"Webhook\").first().json.temperature }} Vibration: {{ $(\"Webhook\").first().json.vibration }}  Risk Level: HIGH Status: APPROVED BY AI - PENDING HUMAN APPROVAL  Critic Feedback: {{ JSON.parse($(\"Critic Agent\").first().json.output.replace(/```json|```/g, \"\").trim()).feedback }}  Please review the report and authorize any required operational action.  No machine shutdown or repair has been authorized by this AI workflow.  Regards, Smart Factory Maintenance Agent",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2944,
+        48
+      ],
+      "id": "f8af7a96-b6f2-403f-a9e4-6b0a322d9339",
+      "name": "Send a message1",
+      "webhookId": "33988791-78c3-43ae-bfc1-b67542a38b82",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UWkDDTAU3PXufo99",
+          "name": "Gmail account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Compare Machine Limits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare Machine Limits": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Combine Maintenance History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Prepare Critic Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Critic Input": {
+      "main": [
+        [
+          {
+            "node": "Critic Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Critic Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Maintenance History": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Critic Agent": {
+      "main": [
+        [
+          {
+            "node": "Check Critic Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Critic Approval": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        []
+      ]
+    },
+    "Append row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "2dd4930c-f1b3-4d1e-9ec3-9964418b789a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f8a55e53b1acd69e209d8c2e1e77a9a92f07ea2224bf333d00d1f4e867f98f5a"
+  },
+  "nodeGroups": [],
+  "id": "WrcMfbtgo7lSunqY",
+  "tags": []
+}
